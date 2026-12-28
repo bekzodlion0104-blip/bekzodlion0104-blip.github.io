@@ -335,6 +335,8 @@ async function pull(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){clear();window.KHset(null);return false}
   const [P,G,M,I,Ap]=(await Promise.all(['profiles','groups','members','items','applications'].map(t=>sb.from(t).select('*')))).map(ok);
+  const meta=session.user.user_metadata||{};
+  P.forEach(p=>{if(!p.email){p.tg=true;p.email='tg-'+p.id}if(!p.data.name)p.data={...p.data,name:(p.id==session.user.id&&(meta.name||meta.full_name||meta.preferred_username))||'Student'}});
   const mine=P.find(p=>p.id==session.user.id);
   if(!mine||mine.banned){await sb.auth.signOut();clear();window.KHset(null);alert('This account is blocked.');return false}
   me=mine;ids={};const mail={},L={};
@@ -400,12 +402,13 @@ window.KHDB={
   apply:async(id,info,b)=>{const r=await sb.from('applications').insert({course_id:id,info});b.textContent=r.error?'Not sent, try again':'Sent'},
   account:async(b,k)=>{
     const v=i=>($('#v-app #'+i)||{}).value||'',note=t=>b.nextElementSibling.textContent=t,pass=v(k=='acct'?'cp':'dp');
-    const c=await sb.auth.signInWithPassword({email:me.email,password:pass});
+    const c=me.tg?{}:await sb.auth.signInWithPassword({email:me.email,password:pass});
     if(c.error)return note('Current password is wrong.');
     if(k=='delacc'){
       if(b.textContent!='Confirm: delete for good'){b.textContent='Confirm: delete for good';return}
       const r=await sb.rpc('delete_me');if(r.error)return note(r.error.message);
       await sb.auth.signOut({scope:'local'});clear();window.KHset(null);location.hash='home';return}
+    if(me.tg)return note('This account signs in with Telegram, so it has no password.');
     const email=v('nm').trim().toLowerCase(),np=v('np'),ch={};
     if(np&&np.length<8)return note('New password needs 8+ characters.');
     if(np)ch.password=np;if(email&&email!=me.email)ch.email=email;
@@ -442,7 +445,7 @@ document.querySelectorAll('#v-signup [data-go],#v-login [data-go],#v-forgot [dat
   I.forEach(i=>i.value='');await enter()
 });
 function forgotButton(after){
-  if(!after||after.parentNode.querySelector('.fg'))return;
+  if(!after||me.tg||after.parentNode.querySelector('.fg'))return;
   const b=document.createElement('button');b.type='button';b.className='fg';b.textContent='Forgot password?';after.parentNode.appendChild(b);
   b.onclick=async ev=>{ev.stopPropagation();b.disabled=true;const r=await sb.auth.resetPasswordForEmail(me.email);b.disabled=false;if(r.error)return alert(r.error.message);askCode(b.parentNode,me.email,'recovery')}
 }
@@ -469,8 +472,14 @@ function profile(msg){
 }
 document.addEventListener('click',ev=>{if(!staff()||!ev.target.closest('#v-admin a.nf'))return;ev.preventDefault();ev.stopPropagation();profile()},true);
 function stamp(){if(me&&!staff()){const u=get('khU');if(u&&!u.joined){u.joined=Date.now();const L=get('khL');L[u.mail]=u;localStorage.setItem('khL',JSON.stringify(L));window.KHset(u)}}}
+document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=async()=>{
+  const r=await sb.auth.signInWithOAuth({provider:'custom:telegram',options:{redirectTo:here,scopes:'openid profile'}});
+  if(r.error)alert(r.error.message)});
 (async()=>{
+  const q=new URLSearchParams(location.search),back=q.has('code');
+  if(q.get('error_description')){alert(q.get('error_description'));history.replaceState(null,'',here)}
   if(!await pull())return;
+  if(back&&!q.has('reset')){history.replaceState(null,'',here);location.hash=staff()?'admin':'app'}
   if(new URLSearchParams(location.search).has('reset')){
     const p=prompt('New password (8+ characters)');
     if(p){const r=await sb.auth.updateUser({password:p});alert(r.error?r.error.message:'Password updated.')}
