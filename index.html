@@ -413,18 +413,33 @@ window.KHDB={
     const r=await sb.auth.updateUser(ch,{emailRedirectTo:here});
     note(r.error?r.error.message:ch.email?'Check your email to confirm the change.':'Password updated.')}
 };
+function askCode(c,email,type){
+  let w=c.querySelector('.otp');if(w)w.remove();w=document.createElement('div');w.className='otp';
+  w.innerHTML=`<label>Code from the email<input class="in oc" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>${type=='recovery'?'<label>New password (8+ characters)<input class="in np" type="password" autocomplete="new-password"></label>':''}<button class="p wide ov">Confirm</button><p class="on" role="status">We sent a code to your email. Check Spam too.</p>`;
+  c.appendChild(w);
+  let verified=false;
+  w.querySelector('.ov').onclick=async()=>{
+    const note=t=>w.querySelector('.on').textContent=t,token=w.querySelector('.oc').value.trim(),np=w.querySelector('.np');
+    if(np&&np.value.length<8)return note('New password needs 8+ characters.');
+    if(!verified){const r=await sb.auth.verifyOtp({email,token,type});if(r.error)return note(r.error.message);verified=true}
+    if(np){const r=await sb.auth.updateUser({password:np.value});if(r.error)return note(r.error.message)}
+    w.remove();c.querySelectorAll('input').forEach(i=>i.value='');await enter()};
+}
+async function enter(){if(!await pull())return;location.hash=staff()?'admin':'app';show();stamp()}
 document.querySelectorAll('#v-signup [data-go],#v-login [data-go],#v-forgot [data-go]').forEach(b=>b.onclick=async()=>{
-  const c=b.closest('.card'),I=[...c.querySelectorAll('input')];if(!I.every(i=>i.reportValidity()))return;
-  let n=c.querySelector('.note');const note=t=>n.textContent=t,form=c.closest('[id^=v-]').id;
-  const val=i=>I[i].value,done=()=>I.forEach(i=>i.value='');
-  if(form=='v-forgot'){const r=await sb.auth.resetPasswordForEmail(val(0).trim(),{redirectTo:here+'?reset=1'});return note(r.error?r.error.message:'Check your email for the reset link.')}
+  const c=b.closest('.card'),form=c.closest('[id^=v-]').id;
+  const I=[...c.querySelectorAll('input')].filter(i=>!i.closest('.otp'));if(!I.every(i=>i.reportValidity()))return;
+  const n=c.querySelector('.note'),note=t=>n.textContent=t,val=i=>I[i].value;note('');
+  if(form=='v-forgot'){const email=val(0).trim(),r=await sb.auth.resetPasswordForEmail(email);return r.error?note(r.error.message):askCode(c,email,'recovery')}
   if(form=='v-signup'){
-    const r=await sb.auth.signUp({email:val(2).trim(),password:val(3),options:{emailRedirectTo:here,data:{name:val(0),last:val(1)}}});
+    const email=val(2).trim(),r=await sb.auth.signUp({email,password:val(3),options:{data:{name:val(0),last:val(1)}}});
     if(r.error)return note(r.error.message);
-    if(!r.data.session){done();return note('Check your email to confirm your account.')}
-  }else{const r=await sb.auth.signInWithPassword({email:val(0).trim(),password:val(1)});if(r.error)return note(r.error.message)}
-  done();if(!await pull())return;
-  location.hash=staff()?'admin':'app';show();stamp()
+    if(!r.data.session)return askCode(c,email,'signup');
+  }else{
+    const email=val(0).trim(),r=await sb.auth.signInWithPassword({email,password:val(1)});
+    if(r.error){if(/not confirmed/i.test(r.error.message)){await sb.auth.resend({type:'signup',email});return askCode(c,email,'signup')}return note(r.error.message)}
+  }
+  I.forEach(i=>i.value='');await enter()
 });
 function profile(msg){
   const box=$('#v-admin'),e=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),d=(get('khL')||{})[me.email]||{};
