@@ -269,7 +269,7 @@ if(tab=='create'||tab=='tests')return addBtn()+(adding||edit?form('tests'):'')+l
 if(tab=='info')return info();
 return addBtn()+(adding||edit?form(tab):'')+list(tab)}
 function draw(){const keys=Object.keys(N).filter(k=>role=='admin'||!['teachers','courses','news','academies'].includes(k));if(!keys.includes(tab))tab=keys[0];
-box.innerHTML=`<div class="app"><div class="bar"><button data-a="menu" aria-label="Menu">☰</button><b>${N[tab]}</b></div><div class="shade${open?' open':''}" data-a="shut"></div><nav class="${open?'open':''}"><div class="nh"><img src="${document.querySelector('.brand img').src}" alt=""><div><b>KOHINOOR ACADEMY</b><small>${role=='admin'?'ADMIN PANEL':'TEACHER PANEL'}</small></div></div><div class="ns">${keys.map(k=>(HEAD[k]?`<h4>${HEAD[k]}</h4>`:'')+`<button data-t="${k}" aria-current="${k==tab}">${icon(k)}${N[k]}</button>`).join('')}</div><a class="nf" data-a="exit" href="#home">${role!='admin'&&(users().find(u=>u.id==role)||{}).pic?`<img class="mini" src="${esc(users().find(u=>u.id==role).pic)}" alt="">`:`<span class="mini">${esc((role=='admin'?'A':nameOf(role))[0].toUpperCase())}</span>`}<b>${esc(role=='admin'?'Admin':nameOf(role))}</b><span class="pill">Exit</span></a></nav><div class="pane">${page()}</div></div>`}
+box.innerHTML=`<div class="app"><div class="bar"><button data-a="menu" aria-label="Menu">☰</button><b>${N[tab]}</b></div><div class="shade${open?' open':''}" data-a="shut"></div><nav class="${open?'open':''}"><div class="nh"><img src="${document.querySelector('.brand img').src}" alt=""><div><b>KOHINOOR ACADEMY</b><small>${role=='admin'?'ADMIN PANEL':'TEACHER PANEL'}</small></div></div><div class="ns">${keys.map(k=>(HEAD[k]?`<h4>${HEAD[k]}</h4>`:'')+`<button data-t="${k}" aria-current="${k==tab}">${icon(k)}${N[k]}</button>`).join('')}</div><a class="nf" data-a="exit" href="#home">${role!='admin'&&(users().find(u=>u.id==role)||{}).pic?`<img class="mini" src="${esc(users().find(u=>u.id==role).pic)}" alt="">`:`<span class="mini">${esc((role=='admin'?'A':nameOf(role))[0].toUpperCase())}</span>`}<b>${esc(role=='admin'?'Admin':nameOf(role))}</b><span class="pill">Profile</span></a></nav><div class="pane">${page()}</div></div>`}
 box.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-t]');if(!b)return;const{a,k,id,u,t}=b.dataset;
 if(a=='addt'){adding=!(adding||edit);edit=null}else if(a=='mk'){A.teachers.push(u);adding=false}else if(t){adding=false;tab=t;edit=view=null;open=false}else if(a=='menu')open=true;else if(a=='shut')open=false;else if(a=='cancel')edit=null;else if(a=='view')view=view==u?null:u;else if(a=='edit'){edit=id;scrollTo(0,0)}
 else if(a=='del'){if(b.textContent!='Confirm delete'){b.textContent='Confirm delete';return}A[k]=A[k].filter(x=>x.id!=id);if(edit==id)edit=null}
@@ -426,6 +426,26 @@ document.querySelectorAll('#v-signup [data-go],#v-login [data-go],#v-forgot [dat
   done();if(!await pull())return;
   location.hash=staff()?'admin':'app';show();stamp()
 });
+function profile(msg){
+  const box=$('#v-admin'),e=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),d=(get('khL')||{})[me.email]||{};
+  const f=(id,l,v,t='text')=>`<label>${l}<input class="in" id="${id}" type="${t}" value="${e(v)}"></label>`;
+  box.innerHTML=`<div class="box" style="max-width:520px;margin:16px auto"><h3>Profile</h3>${f('ad-name','First name',d.name||'')}${f('ad-last','Last name',d.last||'')}${f('ad-mail','Email',me.email,'email')}${f('ad-new','New password (leave empty to keep)','','password')}${f('ad-cur','Current password (needed for email or password)','','password')}<button class="p" id="ad-save">Save</button> <button id="ad-back">Back</button> <button id="ad-out">Log out</button><p id="ad-note" role="status">${e(msg||'')}</p></div>`;
+  $('#ad-back').onclick=show;
+  $('#ad-out').onclick=async()=>{await KHDB.out();document.body.classList.remove('inapp');location.hash='home'};
+  $('#ad-save').onclick=async()=>{
+    const v=i=>$('#ad-'+i).value,note=t=>$('#ad-note').textContent=t;
+    const email=v('mail').trim().toLowerCase(),np=v('new'),ch={};
+    if(np&&np.length<8)return note('New password needs 8+ characters.');
+    if(np)ch.password=np;if(email&&email!=me.email)ch.email=email;
+    if(Object.keys(ch).length){
+      const c=await sb.auth.signInWithPassword({email:me.email,password:v('cur')});
+      if(c.error)return note('Current password is wrong.')}
+    const data={...omit(d,'mail'),name:v('name').trim(),last:v('last').trim()};
+    const r=await sb.from('profiles').update({data}).eq('id',me.id);if(r.error)return note(r.error.message);
+    if(Object.keys(ch).length){const u=await sb.auth.updateUser(ch,{emailRedirectTo:here});if(u.error)return note(u.error.message)}
+    await pull();profile(ch.email?'Saved. Check your email to confirm the new address.':'Saved.')}
+}
+document.addEventListener('click',ev=>{if(!staff()||!ev.target.closest('#v-admin a.nf'))return;ev.preventDefault();ev.stopPropagation();profile()},true);
 function stamp(){if(me&&!staff()){const u=get('khU');if(u&&!u.joined){u.joined=Date.now();const L=get('khL');L[u.mail]=u;localStorage.setItem('khL',JSON.stringify(L));window.KHset(u)}}}
 (async()=>{
   if(!await pull())return;
