@@ -423,7 +423,7 @@ function askCode(c,email,type){
     if(np&&np.value.length<8)return note('New password needs 8+ characters.');
     if(!verified){const r=await sb.auth.verifyOtp({email,token,type});if(r.error)return note(r.error.message);verified=true}
     if(np){const r=await sb.auth.updateUser({password:np.value});if(r.error)return note(r.error.message)}
-    w.remove();c.querySelectorAll('input').forEach(i=>i.value='');await enter()};
+    w.remove();c.querySelectorAll('input').forEach(i=>i.value='');if(np)alert('Password updated.');await enter()};
 }
 async function enter(){if(!await pull())return;location.hash=staff()?'admin':'app';show();stamp()}
 document.querySelectorAll('#v-signup [data-go],#v-login [data-go],#v-forgot [data-go]').forEach(b=>b.onclick=async()=>{
@@ -441,10 +441,17 @@ document.querySelectorAll('#v-signup [data-go],#v-login [data-go],#v-forgot [dat
   }
   I.forEach(i=>i.value='');await enter()
 });
+function forgotButton(after){
+  if(!after||after.parentNode.querySelector('.fg'))return;
+  const b=document.createElement('button');b.type='button';b.className='fg';b.textContent='Forgot password?';after.parentNode.appendChild(b);
+  b.onclick=async ev=>{ev.stopPropagation();b.disabled=true;const r=await sb.auth.resetPasswordForEmail(me.email);b.disabled=false;if(r.error)return alert(r.error.message);askCode(b.parentNode,me.email,'recovery')}
+}
+new MutationObserver(()=>{if(me)forgotButton($('#v-app [data-kh="acct"]'))}).observe($('#v-app'),{childList:true,subtree:true});
 function profile(msg){
   const box=$('#v-admin'),e=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),d=(get('khL')||{})[me.email]||{};
   const f=(id,l,v,t='text')=>`<label>${l}<input class="in" id="${id}" type="${t}" value="${e(v)}"></label>`;
   box.innerHTML=`<div class="box" style="max-width:520px;margin:16px auto"><h3>Profile</h3>${f('ad-name','First name',d.name||'')}${f('ad-last','Last name',d.last||'')}${f('ad-mail','Email',me.email,'email')}${f('ad-new','New password (leave empty to keep)','','password')}${f('ad-cur','Current password (needed for email or password)','','password')}<button class="p" id="ad-save">Save</button> <button id="ad-back">Back</button> <button id="ad-out">Log out</button><p id="ad-note" role="status">${e(msg||'')}</p></div>`;
+  forgotButton($('#ad-save'));
   $('#ad-back').onclick=show;
   $('#ad-out').onclick=async()=>{await KHDB.out();document.body.classList.remove('inapp');location.hash='home'};
   $('#ad-save').onclick=async()=>{
