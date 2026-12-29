@@ -452,7 +452,7 @@ function askName(preset){
   if($('#kh-name'))return;
   const w=document.createElement('div'),parts=String(preset).trim().split(/\s+/);w.id='kh-name';
   w.style.cssText='position:fixed;inset:0;z-index:9999;overflow:auto;background:rgba(5,10,25,.92);display:flex;padding:20px';
-  w.innerHTML='<div class="card" style="margin:auto;width:100%;max-width:420px"><h3>Enter your name</h3><label>First name<input class="in" id="kh-first" maxlength="40"></label><label>Last name<input class="in" id="kh-last" maxlength="40"></label><button class="p wide" id="kh-save">Continue</button> <button id="kh-exit">Log out</button><p id="kh-msg" role="status"></p></div>';
+  w.innerHTML='<style>#kh-name .nb{margin:auto;width:100%;max-width:420px;background:#0d1b3a;border:1px solid #4a9bff;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px}#kh-name h3,#kh-name label,#kh-name p{color:#fff!important;margin:0}#kh-name input{background:#fff!important;color:#111!important;width:100%;margin-top:6px}#kh-name #kh-exit{background:transparent!important;color:#fff!important;border:1px solid #4a9bff}</style><div class="nb"><h3>Enter your name</h3><label>First name<input class="in" id="kh-first" maxlength="40" placeholder="First name"></label><label>Last name<input class="in" id="kh-last" maxlength="40" placeholder="Last name"></label><button class="p wide" id="kh-save">Continue</button> <button id="kh-exit">Log out</button><p id="kh-msg" role="status"></p></div>';
   document.body.appendChild(w);
   $('#kh-first').value=parts[0]||'';$('#kh-last').value=parts.slice(1).join(' ');
   $('#kh-exit').onclick=async()=>{w.remove();await KHDB.out();location.hash='home'};
@@ -467,10 +467,10 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const fld=(k,l,t='text')=>`<label>${l}<input class="in" data-f="${k}" type="${t}"></label>`;
 function security(el){
   if(!me||!el||el.firstChild)return;
-  el.style.cssText='display:flex;flex-direction:column;align-items:stretch;gap:12px';
+  el.style.cssText='display:flex;flex-direction:column;align-items:stretch;gap:14px;margin-top:18px';
   const add=(title,body,run)=>{
     const d=document.createElement('div');d.style.cssText='display:flex;flex-direction:column;gap:10px';
-    d.innerHTML=`<button type="button">${title}</button><div hidden>${body}<p role="status"></p></div>`;el.appendChild(d);
+    d.innerHTML=`<button type="button" class="p">${title}</button><div hidden>${body}<p role="status"></p></div>`;el.appendChild(d);
     const head=d.firstChild,box=d.lastChild;head.onclick=ev=>{ev.stopPropagation();box.hidden=!box.hidden};
     const v=k=>box.querySelector(`[data-f="${k}"]`).value.trim(),note=t=>box.lastElementChild.textContent=t;
     if(run)run(box,v,note,head)};
@@ -547,6 +547,8 @@ function six(inp){
 }
 new MutationObserver(()=>document.querySelectorAll('input.oc,input[data-f="tk"]').forEach(six)).observe(document.body,{childList:true,subtree:true});
 })();
+const badge=()=>{if(!me)return;const t={admin:'Admin',teacher:'Teacher',student:'Student'}[me.role];document.querySelectorAll('#v-app .nf .pill,#v-admin .nf .pill').forEach(p=>{if(p.textContent!=t)p.textContent=t})};
+['#v-app','#v-admin'].forEach(q=>new MutationObserver(badge).observe($(q),{childList:true,subtree:true}));
 function stamp(){if(me&&!staff()){const u=get('khU');if(u&&!u.joined){u.joined=Date.now();const L=get('khL');L[u.mail]=u;localStorage.setItem('khL',JSON.stringify(L));window.KHset(u)}}}
 document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=async()=>{
   const r=await sb.auth.signInWithOAuth({provider:'custom:telegram',options:{redirectTo:here,scopes:'openid profile'}});
