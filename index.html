@@ -341,7 +341,7 @@ let me=null,base=null,ids={},timer,queue=Promise.resolve();
 const ok=r=>{if(r.error)throw r.error;return r.data};
 const omit=(o,...k)=>Object.fromEntries(Object.entries(o).filter(([x])=>!k.includes(x)));
 const staff=()=>me&&me.role!='student';
-function clear(){me=base=null;['khA','khL','khU'].forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem('khAdm');sessionStorage.removeItem('khT')}
+function clear(){document.body.classList.remove('kh-in');me=base=null;['khA','khL','khU'].forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem('khAdm');sessionStorage.removeItem('khT')}
 async function pull(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){clear();window.KHset(null);return false}
@@ -358,6 +358,7 @@ async function pull(){
   A.groups=G.map(g=>{const m=M.filter(x=>x.group_id==g.id);return{...g.data,id:g.id,teacher:mail[g.teacher]||'',members:m.filter(x=>x.approved).map(x=>mail[x.user_id]||x.user_id),req:m.filter(x=>!x.approved).map(x=>mail[x.user_id]||x.user_id)}});
   KINDS.forEach(k=>A[k]=I.filter(i=>i.kind==k).map(i=>({...i.data,id:i.id,...(['tests','vocab','articles'].includes(k)?{aud:i.aud}:{}),by:mail[i.owner]||'admin'})).sort((a,b)=>b.id.localeCompare(a.id)));
   A.courses.forEach(c=>c.apps=Ap.filter(a=>a.course_id==c.id).map(a=>a.info));
+  document.body.classList.add('kh-in');
   base=JSON.parse(JSON.stringify({A,L}));put('khA',A);put('khL',L);
   sessionStorage.removeItem('khAdm');sessionStorage.removeItem('khT');
   if(me.role=='admin')sessionStorage.khAdm='1';
@@ -607,6 +608,7 @@ document.addEventListener('click',ev=>{
   localStorage.setItem('khA',JSON.stringify(A));groupView();dispatchEvent(new HashChangeEvent('hashchange'));
 },true);
 addEventListener('hashchange',()=>{if(gid&&location.hash!='#admin'){gid=null;groupView()}});
+document.head.insertAdjacentHTML('beforeend','<style>body.kh-in #back{display:none!important}</style>');
 function stamp(){if(me&&!staff()){const u=get('khU');if(u&&!u.joined){u.joined=Date.now();const L=get('khL');L[u.mail]=u;localStorage.setItem('khL',JSON.stringify(L));window.KHset(u)}}}
 document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=async()=>{
   const r=await sb.auth.signInWithOAuth({provider:'custom:telegram',options:{redirectTo:here,scopes:'openid profile'}});
