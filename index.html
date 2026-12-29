@@ -337,7 +337,7 @@ async function pull(){
   const [P,G,M,I,Ap]=(await Promise.all(['profiles','groups','members','items','applications'].map(t=>sb.from(t).select('*')))).map(ok);
   const meta=session.user.user_metadata||{};
   const own=P.find(p=>p.id==session.user.id),needName=!!own&&!own.banned&&own.role=='student'&&!(own.data.name&&own.data.last),preset=own&&own.data.name||meta.name||meta.full_name||'';
-  hasTg=(session.user.identities||[]).some(i=>i.provider=='custom:telegram')||(session.user.app_metadata?.providers||[]).includes('custom:telegram');
+  hasTg=session.user.identities?session.user.identities.some(i=>i.provider=='custom:telegram'):(session.user.app_metadata?.providers||[]).includes('custom:telegram');
   P.forEach(p=>{if(!p.email){p.tg=true;p.email='tg-'+p.id}if(!p.data.name)p.data={...p.data,name:(p.id==session.user.id&&(meta.name||meta.full_name||meta.preferred_username))||'Student'}});
   const mine=P.find(p=>p.id==session.user.id);
   if(!mine||mine.banned){await sb.auth.signOut();clear();window.KHset(null);alert('This account is blocked.');return false}
@@ -452,29 +452,38 @@ function askName(preset){
   if($('#kh-name'))return;
   const w=document.createElement('div'),parts=String(preset).trim().split(/\s+/);w.id='kh-name';
   w.style.cssText='position:fixed;inset:0;z-index:9999;overflow:auto;background:rgba(5,10,25,.92);display:flex;padding:20px';
-  w.innerHTML='<div class="card" style="margin:auto;width:100%;max-width:420px"><h3>Ism va familiyangizni kiriting</h3><label>Ism<input class="in" id="kh-first" maxlength="40"></label><label>Familiya<input class="in" id="kh-last" maxlength="40"></label><button class="p wide" id="kh-save">Davom etish</button> <button id="kh-exit">Chiqish</button><p id="kh-msg" role="status"></p></div>';
+  w.innerHTML='<div class="card" style="margin:auto;width:100%;max-width:420px"><h3>Enter your name</h3><label>First name<input class="in" id="kh-first" maxlength="40"></label><label>Last name<input class="in" id="kh-last" maxlength="40"></label><button class="p wide" id="kh-save">Continue</button> <button id="kh-exit">Log out</button><p id="kh-msg" role="status"></p></div>';
   document.body.appendChild(w);
   $('#kh-first').value=parts[0]||'';$('#kh-last').value=parts.slice(1).join(' ');
   $('#kh-exit').onclick=async()=>{w.remove();await KHDB.out();location.hash='home'};
   $('#kh-save').onclick=async()=>{
     const name=$('#kh-first').value.trim(),last=$('#kh-last').value.trim();
-    if(name.length<2||last.length<2)return $('#kh-msg').textContent='Ism va familiyani to‘liq yozing.';
+    if(name.length<2||last.length<2)return $('#kh-msg').textContent='Please enter your full first and last name.';
     const data={...omit((get('khL')||{})[me.email]||{},'mail'),name,last};
     const r=await sb.from('profiles').update({data}).eq('id',me.id);if(r.error)return $('#kh-msg').textContent=r.error.message;
     w.remove();if(await pull())show()};
 }
 function links(box){
   if(!me||!box||box.querySelector('.kl'))return;
-  const w=document.createElement('div');w.className='kl';box.appendChild(w);
+  const w=document.createElement('div');w.className='kl';w.style.marginTop='20px';box.appendChild(w);
   if(me.tg){
-    w.innerHTML='<p><b>Siz Telegram orqali kirgansiz.</b></p><label>Email qo‘shish<input class="in em" type="email"></label><button type="button" class="p add">Kod yuborish</button><div class="cd" hidden><label>Emailga kelgan kod<input class="in tk" inputmode="numeric" maxlength="10"></label><button type="button" class="p ok">Tasdiqlash</button></div><p class="ms" role="status"></p>';
+    w.innerHTML='<p><b>You signed in with Telegram.</b></p><label>Add email<input class="in em" type="email"></label><button type="button" class="p add">Send code</button><div class="cd" hidden><label>Code from the email<input class="in tk" inputmode="numeric" maxlength="10"></label><button type="button" class="p ok">Confirm</button></div><p class="ms" role="status"></p>';
     const q=c=>w.querySelector(c),note=t=>q('.ms').textContent=t;let email='';
     q('.add').onclick=async ev=>{ev.stopPropagation();if(!q('.em').value||!q('.em').reportValidity())return;email=q('.em').value.trim().toLowerCase();
-      const r=await sb.auth.updateUser({email});if(r.error)return note(r.error.message);q('.cd').hidden=false;note('Kod yuborildi. Spam papkasini ham tekshiring.')};
+      const r=await sb.auth.updateUser({email});if(r.error)return note(r.error.message);q('.cd').hidden=false;note('Code sent. Check your Spam folder too.')};
     q('.ok').onclick=async ev=>{ev.stopPropagation();const r=await sb.auth.verifyOtp({email,token:q('.tk').value.trim(),type:'email_change'});if(r.error)return note(r.error.message);
-      alert('Email qo‘shildi. Parol qo‘yish uchun Profile bo‘limida "Forgot password?" tugmasini bosing.');if(await pull())show()};
-  }else if(hasTg)w.innerHTML='<p>Telegram ulangan ✓</p>';
-  else{w.innerHTML='<button type="button" class="p">Telegram ulash</button><p role="status"></p>';
+      alert('Email added. To set a password, press "Forgot password?" in your Profile.');if(await pull())show()};
+  }else if(hasTg){
+    w.innerHTML='<p>Telegram connected ✓</p><button type="button">Disconnect Telegram</button><p role="status"></p>';
+    const b=w.querySelector('button'),note=t=>w.lastChild.textContent=t;
+    b.onclick=async ev=>{ev.stopPropagation();
+      if(b.textContent!='Confirm disconnect'){b.textContent='Confirm disconnect';return}
+      const l=await sb.auth.getUserIdentities();if(l.error)return note(l.error.message);
+      const t=l.data.identities.find(i=>i.provider=='custom:telegram');if(!t)return note('Telegram is not connected.');
+      const r=await sb.auth.unlinkIdentity(t);if(r.error)return note(r.error.message);
+      await sb.auth.refreshSession();hasTg=false;w.remove();links(box);alert('Telegram disconnected.')}
+  }
+  else{w.innerHTML='<button type="button" class="p">Connect Telegram</button><p role="status"></p>';
     w.firstChild.onclick=async ev=>{ev.stopPropagation();const r=await sb.auth.linkIdentity({provider:'custom:telegram',options:{redirectTo:here,scopes:'openid profile'}});if(r.error)w.lastChild.textContent=r.error.message}}
 }
 new MutationObserver(()=>{
@@ -484,7 +493,7 @@ new MutationObserver(()=>{
 }).observe($('#v-app'),{childList:true,subtree:true});
 function forgotButton(after){
   if(!after||me.tg||after.parentNode.querySelector('.fg'))return;
-  const b=document.createElement('button');b.type='button';b.className='fg';b.textContent='Forgot password?';after.parentNode.appendChild(b);
+  const b=document.createElement('button');b.type='button';b.className='fg';b.style.cssText='display:block;margin-top:16px';b.textContent='Forgot password?';after.parentNode.appendChild(b);
   b.onclick=async ev=>{ev.stopPropagation();b.disabled=true;const r=await sb.auth.resetPasswordForEmail(me.email);b.disabled=false;if(r.error)return alert(r.error.message);askCode(b.parentNode,me.email,'recovery')}
 }
 new MutationObserver(()=>{if(me)forgotButton($('#v-app [data-kh="acct"]'))}).observe($('#v-app'),{childList:true,subtree:true});
