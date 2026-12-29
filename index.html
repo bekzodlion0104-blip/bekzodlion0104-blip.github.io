@@ -412,7 +412,7 @@ Storage.prototype.setItem=function(k,v){raw.call(this,k,v);if(this===localStorag
 const refresh=()=>run(async()=>{if(await pull())show()});
 window.KHDB={
   out:async()=>{await queue;await sb.auth.signOut();clear();window.KHset(null)},
-  join:async c=>{const r=ok(await sb.rpc('join_group',{c}));alert(r?'Request sent. Waiting for approval.':'No group with this code.');refresh()},
+  join:async c=>{const r=ok(await sb.rpc('join_group',{c}));alert(r?'Request sent. Waiting for approval.':'No group with this code.');requests(true)},
   apply:async(id,info,b)=>{const r=await sb.from('applications').insert({course_id:id,info});b.textContent=r.error?'Not sent, try again':'Sent'},
   account:async(b,k)=>{
     const v=i=>($('#v-app #'+i)||{}).value||'',note=t=>b.nextElementSibling.textContent=t,pass=v(k=='acct'?'cp':'dp');
@@ -567,6 +567,15 @@ new MutationObserver(()=>document.querySelectorAll('input.oc,input[data-f="tk"]'
 })();
 const badge=()=>{if(!me)return;const t={admin:'Admin',teacher:'Teacher',student:'Student'}[me.role];document.querySelectorAll('#v-app .nf .pill,#v-admin .nf .pill').forEach(p=>{if(p.textContent!=t)p.textContent=t})};
 ['#v-app','#v-admin'].forEach(q=>new MutationObserver(badge).observe($(q),{childList:true,subtree:true}));
+async function requests(again){
+  const inp=$('#v-app #gc');if(!inp||!me)return;
+  let box=$('#v-app #kh-req');if(box&&!again)return;
+  if(!box){box=document.createElement('div');box.id='kh-req';box.className='box';(inp.closest('.box')||inp.parentNode).after(box)}
+  const r=await sb.rpc('my_requests');
+  box.innerHTML='<h3>Requested groups</h3>'+(r.error?'<p>Could not load your requests.</p>':!r.data.length?'<p>No pending requests.</p>':r.data.map(g=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px"><span><b>${esc(g.name)}</b><br><small>Waiting for approval</small></span><button type="button" class="danger" data-rq="${esc(g.id)}">Decline</button></div>`).join(''));
+  box.querySelectorAll('[data-rq]').forEach(b=>b.onclick=async ev=>{ev.stopPropagation();b.disabled=true;const x=await sb.rpc('cancel_request',{g:b.dataset.rq});if(x.error)alert(x.error.message);requests(true)});
+}
+new MutationObserver(()=>requests()).observe($('#v-app'),{childList:true,subtree:true});
 function stamp(){if(me&&!staff()){const u=get('khU');if(u&&!u.joined){u.joined=Date.now();const L=get('khL');L[u.mail]=u;localStorage.setItem('khL',JSON.stringify(L));window.KHset(u)}}}
 document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=async()=>{
   const r=await sb.auth.signInWithOAuth({provider:'custom:telegram',options:{redirectTo:here,scopes:'openid profile'}});
