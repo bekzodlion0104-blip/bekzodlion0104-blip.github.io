@@ -336,6 +336,8 @@ async function pull(){
   if(!session){clear();window.KHset(null);return false}
   const [P,G,M,I,Ap]=(await Promise.all(['profiles','groups','members','items','applications'].map(t=>sb.from(t).select('*')))).map(ok);
   const meta=session.user.user_metadata||{};
+  const own=P.find(p=>p.id==session.user.id),needName=!!own&&!own.banned&&own.role=='student'&&!(own.data.name&&own.data.last),preset=own&&own.data.name||meta.name||meta.full_name||'';
+  hasTg=(session.user.identities||[]).some(i=>i.provider=='custom:telegram')||(session.user.app_metadata?.providers||[]).includes('custom:telegram');
   P.forEach(p=>{if(!p.email){p.tg=true;p.email='tg-'+p.id}if(!p.data.name)p.data={...p.data,name:(p.id==session.user.id&&(meta.name||meta.full_name||meta.preferred_username))||'Student'}});
   const mine=P.find(p=>p.id==session.user.id);
   if(!mine||mine.banned){await sb.auth.signOut();clear();window.KHset(null);alert('This account is blocked.');return false}
@@ -350,6 +352,7 @@ async function pull(){
   if(me.role=='admin')sessionStorage.khAdm='1';
   if(me.role=='teacher')sessionStorage.khT=me.email;
   if(staff())localStorage.removeItem('khU');else put('khU',L[me.email]);
+  if(needName&&hasTg)askName(preset);
   return true
 }
 function show(){if(staff())dispatchEvent(new HashChangeEvent('hashchange'));else window.KHset(get('khU'))}
@@ -444,6 +447,41 @@ document.querySelectorAll('#v-signup [data-go],#v-login [data-go],#v-forgot [dat
   }
   I.forEach(i=>i.value='');await enter()
 });
+let hasTg=false;
+function askName(preset){
+  if($('#kh-name'))return;
+  const w=document.createElement('div'),parts=String(preset).trim().split(/\s+/);w.id='kh-name';
+  w.style.cssText='position:fixed;inset:0;z-index:9999;overflow:auto;background:rgba(5,10,25,.92);display:flex;padding:20px';
+  w.innerHTML='<div class="card" style="margin:auto;width:100%;max-width:420px"><h3>Ism va familiyangizni kiriting</h3><label>Ism<input class="in" id="kh-first" maxlength="40"></label><label>Familiya<input class="in" id="kh-last" maxlength="40"></label><button class="p wide" id="kh-save">Davom etish</button> <button id="kh-exit">Chiqish</button><p id="kh-msg" role="status"></p></div>';
+  document.body.appendChild(w);
+  $('#kh-first').value=parts[0]||'';$('#kh-last').value=parts.slice(1).join(' ');
+  $('#kh-exit').onclick=async()=>{w.remove();await KHDB.out();location.hash='home'};
+  $('#kh-save').onclick=async()=>{
+    const name=$('#kh-first').value.trim(),last=$('#kh-last').value.trim();
+    if(name.length<2||last.length<2)return $('#kh-msg').textContent='Ism va familiyani to‘liq yozing.';
+    const data={...omit((get('khL')||{})[me.email]||{},'mail'),name,last};
+    const r=await sb.from('profiles').update({data}).eq('id',me.id);if(r.error)return $('#kh-msg').textContent=r.error.message;
+    w.remove();if(await pull())show()};
+}
+function links(box){
+  if(!me||!box||box.querySelector('.kl'))return;
+  const w=document.createElement('div');w.className='kl';box.appendChild(w);
+  if(me.tg){
+    w.innerHTML='<p><b>Siz Telegram orqali kirgansiz.</b></p><label>Email qo‘shish<input class="in em" type="email"></label><button type="button" class="p add">Kod yuborish</button><div class="cd" hidden><label>Emailga kelgan kod<input class="in tk" inputmode="numeric" maxlength="10"></label><button type="button" class="p ok">Tasdiqlash</button></div><p class="ms" role="status"></p>';
+    const q=c=>w.querySelector(c),note=t=>q('.ms').textContent=t;let email='';
+    q('.add').onclick=async ev=>{ev.stopPropagation();if(!q('.em').value||!q('.em').reportValidity())return;email=q('.em').value.trim().toLowerCase();
+      const r=await sb.auth.updateUser({email});if(r.error)return note(r.error.message);q('.cd').hidden=false;note('Kod yuborildi. Spam papkasini ham tekshiring.')};
+    q('.ok').onclick=async ev=>{ev.stopPropagation();const r=await sb.auth.verifyOtp({email,token:q('.tk').value.trim(),type:'email_change'});if(r.error)return note(r.error.message);
+      alert('Email qo‘shildi. Parol qo‘yish uchun Profile bo‘limida "Forgot password?" tugmasini bosing.');if(await pull())show()};
+  }else if(hasTg)w.innerHTML='<p>Telegram ulangan ✓</p>';
+  else{w.innerHTML='<button type="button" class="p">Telegram ulash</button><p role="status"></p>';
+    w.firstChild.onclick=async ev=>{ev.stopPropagation();const r=await sb.auth.linkIdentity({provider:'custom:telegram',options:{redirectTo:here,scopes:'openid profile'}});if(r.error)w.lastChild.textContent=r.error.message}}
+}
+new MutationObserver(()=>{
+  const b=$('#v-app [data-kh="acct"]');if(!me||!b)return;
+  if(me.tg)['#nm','#np','#cp','[data-kh="acct"]'].forEach(q=>{const i=$('#v-app '+q);if(i)(i.closest('label')||i).style.display='none'});
+  links(b.parentNode);
+}).observe($('#v-app'),{childList:true,subtree:true});
 function forgotButton(after){
   if(!after||me.tg||after.parentNode.querySelector('.fg'))return;
   const b=document.createElement('button');b.type='button';b.className='fg';b.textContent='Forgot password?';after.parentNode.appendChild(b);
@@ -454,7 +492,7 @@ function profile(msg){
   const box=$('#v-admin'),e=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),d=(get('khL')||{})[me.email]||{};
   const f=(id,l,v,t='text')=>`<label>${l}<input class="in" id="${id}" type="${t}" value="${e(v)}"></label>`;
   box.innerHTML=`<div class="box" style="max-width:520px;margin:16px auto"><h3>Profile</h3>${f('ad-name','First name',d.name||'')}${f('ad-last','Last name',d.last||'')}${f('ad-mail','Email',me.email,'email')}${f('ad-new','New password (leave empty to keep)','','password')}${f('ad-cur','Current password (needed for email or password)','','password')}<button class="p" id="ad-save">Save</button> <button id="ad-back">Back</button> <button id="ad-out">Log out</button><p id="ad-note" role="status">${e(msg||'')}</p></div>`;
-  forgotButton($('#ad-save'));
+  forgotButton($('#ad-save'));links($('#ad-save').parentNode);
   $('#ad-back').onclick=show;
   $('#ad-out').onclick=async()=>{await KHDB.out();document.body.classList.remove('inapp');location.hash='home'};
   $('#ad-save').onclick=async()=>{
