@@ -434,8 +434,8 @@ window.KHDB={
 function askCode(c,email,type){
   $('#kh-code')?.remove();
   const w=document.createElement('div');w.id='kh-code';w.className='otp';
-  w.style.cssText='position:fixed;inset:0;z-index:9997;overflow:auto;background:radial-gradient(circle at 50% 30%,#16337a,#071126 70%);display:flex;padding:20px';
-  w.innerHTML=`<style>#kh-code .nb{margin:auto;width:100%;max-width:420px;background:#0d1b3a;border:1px solid #4a9bff;border-radius:22px;padding:26px;display:flex;flex-direction:column;gap:14px;text-align:center;animation:khin .45s ease-out both}#kh-code h3,#kh-code label,#kh-code p,#kh-code .otp6 i{color:#fff!important;margin:0}#kh-code .otp6{margin:8px auto 0}#kh-code .np{background:#fff!important;color:#111!important;width:100%;margin-top:6px}#kh-code .lk{background:transparent!important;color:#fff!important;border:1px solid #4a9bff}@keyframes khin{from{opacity:0;transform:translateY(30px)}}</style><div class="nb"><h3>Check your email</h3><p>Enter the 6-digit code we sent to<br><b></b></p><label>Verification code<input class="in oc"></label>${type=='recovery'?'<label>New password (8+ characters)<input class="in np" type="password" autocomplete="new-password"></label>':''}<button class="p wide ov">Confirm</button><button class="lk rs">Resend code</button><button class="lk bk">Back</button><p class="on" role="status">Check your Spam folder too.</p></div>`;
+  w.style.cssText='position:fixed;inset:0;z-index:9997;overflow:auto;background:var(--bg);color:var(--ink);display:flex;padding:20px';
+  w.innerHTML=`<style>#kh-code .nb{margin:auto;width:100%;max-width:420px;padding:26px;display:flex;flex-direction:column;gap:14px;text-align:center;animation:khin .45s ease-out both}#kh-code h3,#kh-code p{margin:0}#kh-code .otp6{margin:8px auto 0}#kh-code .np{width:100%;margin-top:6px}@keyframes khin{from{opacity:0;transform:translateY(30px)}}</style><div class="nb box"><h3>Check your email</h3><p>Enter the 6-digit code we sent to<br><b></b></p><label>Verification code<input class="in oc"></label>${type=='recovery'?'<label>New password (8+ characters)<input class="in np" type="password" autocomplete="new-password"></label>':''}<button class="p wide ov">Confirm</button><button class="lk rs">Resend code</button><button class="lk bk">Back</button><p class="on" role="status">Check your Spam folder too.</p></div>`;
   document.body.appendChild(w);w.querySelector('.nb b').textContent=email;
   const note=t=>w.querySelector('.on').textContent=t;let verified=false;
   setTimeout(()=>w.querySelector('.oc').focus(),500);
@@ -470,8 +470,8 @@ let hasTg=false;
 function askName(preset){
   if($('#kh-name'))return;
   const w=document.createElement('div'),parts=String(preset).trim().split(/\s+/);w.id='kh-name';
-  w.style.cssText='position:fixed;inset:0;z-index:9999;overflow:auto;background:rgba(5,10,25,.92);display:flex;padding:20px';
-  w.innerHTML='<style>#kh-name .nb{margin:auto;width:100%;max-width:420px;background:#0d1b3a;border:1px solid #4a9bff;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px}#kh-name h3,#kh-name label,#kh-name p{color:#fff!important;margin:0}#kh-name input{background:#fff!important;color:#111!important;width:100%;margin-top:6px}#kh-name #kh-exit{background:transparent!important;color:#fff!important;border:1px solid #4a9bff}</style><div class="nb"><h3>Enter your name</h3><label>First name<input class="in" id="kh-first" maxlength="40" placeholder="First name"></label><label>Last name<input class="in" id="kh-last" maxlength="40" placeholder="Last name"></label><button class="p wide" id="kh-save">Continue</button> <button id="kh-exit">Log out</button><p id="kh-msg" role="status"></p></div>';
+  w.style.cssText='position:fixed;inset:0;z-index:9999;overflow:auto;background:var(--bg);color:var(--ink);display:flex;padding:20px';
+  w.innerHTML='<style>#kh-name .nb{margin:auto;width:100%;max-width:420px;padding:24px;display:flex;flex-direction:column;gap:14px}#kh-name h3,#kh-name p{margin:0}#kh-name input{width:100%;margin-top:6px}</style><div class="nb box"><h3>Enter your name</h3><label>First name<input class="in" id="kh-first" maxlength="40" placeholder="First name"></label><label>Last name<input class="in" id="kh-last" maxlength="40" placeholder="Last name"></label><button class="p wide" id="kh-save">Continue</button> <button id="kh-exit">Log out</button><p id="kh-msg" role="status"></p></div>';
   document.body.appendChild(w);
   $('#kh-first').value=parts[0]||'';$('#kh-last').value=parts.slice(1).join(' ');
   $('#kh-exit').onclick=async()=>{w.remove();await KHDB.out();location.hash='home'};
@@ -546,10 +546,10 @@ function profile(edit){
 document.addEventListener('click',ev=>{if(!staff()||!ev.target.closest('#v-admin a.nf'))return;ev.preventDefault();ev.stopPropagation();profile()},true);
 (()=>{
 const st=document.createElement('style');st.textContent=`.otp6{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px;max-width:360px}
-.otp6 i{display:flex;align-items:center;justify-content:center;height:56px;border:2px solid rgba(74,155,255,.4);border-radius:14px;font:700 24px/1 monospace;font-style:normal;transition:border-color .2s,box-shadow .2s,transform .2s}
-.otp6 i.on{border-color:#4a9bff;box-shadow:0 0 0 4px rgba(74,155,255,.25);transform:translateY(-3px)}
-.otp6 i.on:empty::after{content:"";width:2px;height:24px;background:#4a9bff;animation:otpc 1s steps(1) infinite}
-.otp6 i.full{border-color:#4a9bff;animation:otpp .25s ease-out}
+.otp6 i{display:flex;align-items:center;justify-content:center;height:56px;border:2px solid color-mix(in srgb,var(--a) 45%,transparent);background:var(--card);color:var(--ink);border-radius:14px;font:700 24px/1 monospace;font-style:normal;transition:border-color .2s,box-shadow .2s,transform .2s}
+.otp6 i.on{border-color:var(--a);box-shadow:0 0 0 4px color-mix(in srgb,var(--a) 25%,transparent);transform:translateY(-3px)}
+.otp6 i.on:empty::after{content:"";width:2px;height:24px;background:var(--a);animation:otpc 1s steps(1) infinite}
+.otp6 i.full{border-color:var(--a);animation:otpp .25s ease-out}
 .otp6 input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
 @keyframes otpc{50%{opacity:0}}@keyframes otpp{0%{transform:scale(.8)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.otp6 i,.otp6 i::after{animation:none!important;transition:none}}`;
@@ -579,9 +579,8 @@ async function requests(again){
 new MutationObserver(()=>requests()).observe($('#v-app'),{childList:true,subtree:true});
 let gid=null,gtab='students';
 function groupView(){
-  let w=$('#kh-g');const A=get('khA'),L=get('khL')||{},g=A&&A.groups.find(x=>x.id==gid);
-  if(!g||!staff()){w?.remove();gid=null;return}
-  if(!w){w=document.createElement('div');w.id='kh-g';document.body.appendChild(w)}
+  const pane=$('#v-admin .pane'),A=get('khA'),L=get('khL')||{},g=A&&A.groups.find(x=>x.id==gid);
+  if(!g||!staff()||!pane){gid=null;return}
   const name=m=>esc([L[m]?.name,L[m]?.last].filter(Boolean).join(' ')||(String(m).startsWith('tg-')?'Student':m));
   const best=m=>Math.max(0,...(L[m]?.res||[]).filter(r=>r.auto).map(r=>r.o));
   const row=(a,b)=>`<div class="rw"><span>${a}</span><span>${b}</span></div>`,btn=(act,v,t,c='')=>`<button type="button" class="${c}" data-g="${act}" data-v="${esc(v)}">${t}</button>`;
@@ -590,24 +589,28 @@ function groupView(){
     students:()=>g.members.slice().sort((a,b)=>best(b)-best(a)).map(m=>row(`<b>${name(m)}</b><br><small>Best score: ${best(m)||'–'}</small>`,btn('kick',m,'Remove','danger'))).join('')||'<p>No students yet.</p>',
     tests:()=>(open.map(t=>row(`<b>${esc(t.name)}</b>`,t.aud=='all'?'<small>Open to everyone</small>':btn('close',t.id,'Close'))).join('')||'<p>No open tests.</p>')+(free.length?`<label>Open a test for this group<select class="gs">${free.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>${btn('open','','Open test','p')}`:''),
     requests:()=>req.map(m=>row(`<b>${name(m)}</b>`,btn('appr',m,'Approve','p')+' '+btn('decl',m,'Decline','danger'))).join('')||'<p>No requests.</p>'}[gtab]();
-  w.innerHTML=`<style>#kh-g{position:fixed;inset:0;z-index:9000;overflow:auto;background:#071126;color:#fff;padding:16px}#kh-g .in-g{max-width:640px;margin:auto;display:flex;flex-direction:column;gap:14px}#kh-g h2,#kh-g p,#kh-g b,#kh-g small,#kh-g label{color:#fff;margin:0}#kh-g button{color:#fff;background:transparent;border:1px solid #4a9bff;border-radius:12px;padding:10px 14px;width:auto}#kh-g button.p,#kh-g button.sel{background:#2563c9}#kh-g button.danger{border-color:#ff6b6b}#kh-g .tb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#kh-g .rw{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0d1b3a;border-radius:14px;padding:12px}#kh-g select{display:block;width:100%;margin-top:8px;padding:10px;border-radius:10px;background:#fff;color:#111}</style><div class="in-g"><div>${btn('back','','‹ Back')}</div><h2>${esc(g.name)}</h2><p>${[[g.time,g.end].filter(Boolean).join('–'),g.days].filter(Boolean).map(esc).join(' · ')}</p><p>Code: <b>${esc(g.code)}</b></p><div class="tb">${[['students',`Students (${g.members.length})`],['tests','Open tests'],['requests',`Requests (${req.length})`]].map(([k,t])=>btn('tab',k,t,k==gtab?'sel':'')).join('')}</div>${body}<div>${me.role=='admin'||g.teacher==me.email?btn('edit','','Edit group'):''}</div></div>`;
+  pane.innerHTML=`<div id="kh-g" class="box"><style>#kh-g{grid-column:1/-1;width:100%;max-width:760px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;color:var(--ink)}#kh-g h2,#kh-g p{margin:0}#kh-g .tb{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}#kh-g .rw{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}#kh-g small{color:var(--mut)}#kh-g select{display:block;width:100%;margin-top:8px;padding:10px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line)}</style><div class="in-g"><div>${btn('back','','‹ Back')}</div><h2>${esc(g.name)}</h2><p>${[[g.time,g.end].filter(Boolean).join('–'),g.days].filter(Boolean).map(esc).join(' · ')}</p><p>Code: <b>${esc(g.code)}</b></p><div class="tb">${[['students',`Students (${g.members.length})`],['tests','Open tests'],['requests',`Requests (${req.length})`]].map(([k,t])=>btn('tab',k,t,k==gtab?'p':'')).join('')}</div>${body}<div>${me.role=='admin'||g.teacher==me.email?btn('edit','','Edit group'):''}</div></div></div>`;
 }
+new MutationObserver(()=>{if(gid&&!$('#kh-g'))groupView()}).observe($('#v-admin'),{childList:true,subtree:true});
+const redraw=()=>dispatchEvent(new HashChangeEvent('hashchange'));
+addEventListener('popstate',()=>{if(gid){gid=null;redraw()}});
 document.addEventListener('click',ev=>{
-  const v=ev.target.closest('[data-gv]');if(v){ev.stopPropagation();gid=v.dataset.gv;gtab='students';return groupView()}
+  const v=ev.target.closest('[data-gv]');if(v){ev.stopPropagation();gid=v.dataset.gv;gtab='students';history.pushState({g:1},'');return groupView()}
+  if(ev.target.closest('#v-admin [data-t]'))gid=null;
   const b=ev.target.closest('#kh-g [data-g]');if(!b)return;ev.stopPropagation();
   const act=b.dataset.g,x=b.dataset.v,A=get('khA'),g=A.groups.find(y=>y.id==gid);
-  if(act=='back'){gid=null;return groupView()}
+  if(act=='back')return history.back();
   if(act=='tab'){gtab=x;return groupView()}
-  if(act=='edit'){const e=$(`#v-admin [data-a="edit"][data-id="${gid}"]`);gid=null;groupView();e?.click();return scrollTo(0,0)}
+  if(act=='edit'){const id=gid;gid=null;redraw();$(`#v-admin [data-a="edit"][data-id="${id}"]`)?.click();return scrollTo(0,0)}
   if(act=='kick'&&b.textContent!='Confirm remove'){b.textContent='Confirm remove';return}
   if(act=='kick')g.members=g.members.filter(m=>m!=x);
   if(act=='appr'){g.req=g.req.filter(m=>m!=x);g.members.push(x)}
   if(act=='decl')g.req=g.req.filter(m=>m!=x);
   if(act=='open'){const t=A.tests.find(y=>y.id==$('#kh-g .gs').value);if(t)t.aud=gid}
   if(act=='close'){const t=A.tests.find(y=>y.id==x);if(t)t.aud=''}
-  localStorage.setItem('khA',JSON.stringify(A));groupView();dispatchEvent(new HashChangeEvent('hashchange'));
+  localStorage.setItem('khA',JSON.stringify(A));redraw();
 },true);
-addEventListener('hashchange',()=>{if(gid&&location.hash!='#admin'){gid=null;groupView()}});
+addEventListener('hashchange',()=>{if(location.hash!='#admin')gid=null});
 document.head.insertAdjacentHTML('beforeend','<style>body.kh-in #back{display:none!important}</style>');
 function stamp(){if(me&&!staff()){const u=get('khU');if(u&&!u.joined){u.joined=Date.now();const L=get('khL');L[u.mail]=u;localStorage.setItem('khL',JSON.stringify(L));window.KHset(u)}}}
 document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=async()=>{
