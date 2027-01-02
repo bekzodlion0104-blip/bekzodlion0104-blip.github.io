@@ -627,11 +627,27 @@ function engine(j){closeEngine();job=j;const w=document.createElement('div');w.i
   w.style.cssText=`position:fixed;top:${top}px;left:0;right:0;bottom:0;z-index:9500;`+'display:flex;flex-direction:column;background:var(--bg)';
   const logo=document.querySelector('img[src^="data:image"]')?.src||'';
   w.innerHTML='<div style="display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line)"><button type="button">‹ Back</button><img src="'+logo+'" alt="" style="width:34px;height:34px;border-radius:50%"><b style="color:var(--ink)">KOHINOOR Academy</b></div><iframe style="flex:1;border:0;width:100%" allow="microphone; fullscreen" allowfullscreen></iframe>';
-  document.body.appendChild(w);frame=w.querySelector('iframe');
+  document.body.appendChild(w);frame=w.querySelector('iframe');document.body.classList.add('kh-exam');scrollTo(0,0);place();frame.addEventListener('load',skin);
   w.querySelector('button').onclick=()=>{if(confirm('Leave this screen? Unsaved work will be lost.'))closeEngine()};
   frame.srcdoc=dec()}
-function closeEngine(){document.body.classList.remove('kh-exam');$('#kh-ex')?.remove();frame=job=null}
+function skin(){
+  const d=frame?.contentDocument;if(!d?.head||!d.body)return;
+  const cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue(n).trim(),r=d.documentElement;
+  const map={bg:'--bg',card:'--card',text:'--ink',muted:'--mut',line:'--line',accent:'--a',accent2:'--d',ok:'--a'};
+  for(const k in map)r.style.setProperty('--'+k,v(map[k]));
+  r.style.setProperty('--onacc','#fff');r.style.colorScheme=cs.colorScheme;
+  let st=d.getElementById('kh-skin');
+  if(!st){d.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap"><style id="kh-skin"></style>');st=d.getElementById('kh-skin')}
+  const b=getComputedStyle(document.body);
+  st.textContent=`body,button,input,select,textarea,h1,h2,h3,h4{font-family:${b.fontFamily}!important}body{background-color:var(--bg)!important;background-image:${b.backgroundImage}!important;background-size:${b.backgroundSize}!important}#app .mainw,#app .main{background:transparent!important}`;
+}
+function place(){const w=$('#kh-ex');if(w)w.style.top=Math.max(0,document.querySelector('header')?.getBoundingClientRect().bottom||0)+'px'}
+new MutationObserver(()=>setTimeout(skin,60)).observe(document.documentElement,{attributes:true});
+addEventListener('resize',place);
+document.head.insertAdjacentHTML('beforeend','<style>body.kh-exam header{z-index:9600!important}</style>');
+function closeEngine(){document.body.classList.remove('kh-exam');document.body.classList.remove('kh-exam');$('#kh-ex')?.remove();frame=job=null}
 addEventListener('message',e=>{const m=e.data;if(!m||!m.kh||!frame||e.source!==frame.contentWindow)return;
+  if(m.type=='ready')skin();
   if(m.type=='ready')frame.contentWindow.postMessage({kh:1,theme:theme(),...job},'*');
   if(m.type=='close')closeEngine();
   if(m.type=='free'&&job.mode=='take'){sb.from('submissions').insert({test_id:job.id,title:job.test.title,section:m.section,answers:{texts:m.texts,recs:m.recs}}).then(r=>alert(r.error?'Your answers were NOT sent: '+r.error.message:'Your answers were sent for grading.'))}
